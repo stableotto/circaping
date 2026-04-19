@@ -1,0 +1,15 @@
+{
+  "url": "https://www.wagertalk.com/odds?sport=S7",
+  "search_terms": ["round 1 matchups"],
+  "timezone": "America/Los_Angeles",
+  "schedule": {
+    "Sunday": {"start": 17, "end": 22},
+    "Monday": {"start": 7, "end": 20},
+    "Tuesday": {"start": 7, "end": 20},
+    "Wednesday": {"start": 7, "end": 20},
+    "Thursday": {"start": 15, "end": 22},
+    "Friday": {"start": 15, "end": 22},
+    "Saturday": {"start": 15, "end": 22}
+  },
+  "carrier_gateway": "tmomail.net"
+}
