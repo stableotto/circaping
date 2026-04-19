@@ -1,8 +1,6 @@
 import requests
-import smtplib
 import json
 import os
-from email.mime.text import MIMEText
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -57,21 +55,13 @@ def save_state(state):
         json.dump(state, f, indent=2)
 
 
-def send_sms(message, config):
-    phone = os.environ["PHONE_NUMBER"]
-    gmail_user = os.environ["GMAIL_USER"]
-    gmail_pass = os.environ["GMAIL_APP_PASSWORD"]
-    carrier = config.get("carrier_gateway", os.environ.get("CARRIER_GATEWAY", "tmomail.net"))
-
-    to_addr = f"{phone}@{carrier}"
-    msg = MIMEText(message)
-    msg["Subject"] = ""
-    msg["From"] = gmail_user
-    msg["To"] = to_addr
-
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(gmail_user, gmail_pass)
-        server.send_message(msg)
+def send_notification(message):
+    topic = os.environ["NTFY_TOPIC"]
+    requests.post(
+        f"https://ntfy.sh/{topic}",
+        data=message.encode("utf-8"),
+        headers={"Title": "Lines Dropped"},
+    )
 
 
 def main():
@@ -87,7 +77,6 @@ def main():
 
     state = load_state()
 
-    # Use today's date as part of the key so alerts reset daily
     today = datetime.now(ZoneInfo(config["timezone"])).strftime("%Y-%m-%d")
 
     for term in found:
@@ -96,10 +85,9 @@ def main():
         if state_key in state["notified"]:
             continue
 
-        send_sms(f"{term.upper()} detected - {config['url']}", config)
+        send_notification(f"{term.upper()} detected - {config['url']}")
         state["notified"][state_key] = datetime.now().isoformat()
 
-    # Keep only last 20 entries
     if len(state["notified"]) > 20:
         entries = sorted(state["notified"].items(), key=lambda x: x[1], reverse=True)
         state["notified"] = dict(entries[:20])

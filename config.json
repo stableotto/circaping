@@ -10,6 +10,5 @@
     "Thursday": {"start": 15, "end": 22},
     "Friday": {"start": 15, "end": 22},
     "Saturday": {"start": 15, "end": 22}
-  },
-  "carrier_gateway": "tmomail.net"
+  }
 }
