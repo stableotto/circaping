@@ -1,6 +1,12 @@
 {
   "url": "https://www.wagertalk.com/odds?sport=S7",
-  "search_terms": ["round 1 matchups"],
+  "search_terms": [
+    "tournament matchups",
+    "round 1 matchups",
+    "round 2 matchups",
+    "round 3 matchups",
+    "round 4 matchups"
+  ],
   "timezone": "America/Los_Angeles",
   "schedule": {
     "Sunday": {"start": 17, "end": 22},
