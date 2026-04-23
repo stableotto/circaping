@@ -7,6 +7,10 @@
     "round 3 matchups",
     "round 4 matchups"
   ],
+  "dropbox": {
+    "url": "https://www.dropbox.com/scl/fo/9clr2jrvjbdfmn6pe7wzg/AIko5lXuRnsrAP8e7W4i8HE?rlkey=oq3gvnmsmcinl1ixioffnvjcb&e=2&dl=0",
+    "keywords": ["PGA"]
+  },
   "timezone": "America/Los_Angeles",
   "schedule": {
     "Sunday": {"start": 17, "end": 22},

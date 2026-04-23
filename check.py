@@ -25,13 +25,17 @@ def is_active_window(config):
     return window["start"] <= now.hour < window["end"]
 
 
-def fetch_page(config):
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
-        page.goto(config["url"], wait_until="networkidle", timeout=60000)
-        content = page.content()
-        browser.close()
+def launch_browser():
+    p = sync_playwright().start()
+    browser = p.chromium.launch(headless=True)
+    return p, browser
+
+
+def fetch_page(browser, url):
+    page = browser.new_page()
+    page.goto(url, wait_until="networkidle", timeout=60000)
+    content = page.content()
+    page.close()
     return content
 
 
@@ -42,7 +46,6 @@ def section_has_odds(content, section_name):
     if idx < 0:
         return False
 
-    # Find the next section boundary or take a large chunk
     next_section = len(content)
     for other in ["round 1 matchups", "round 2 matchups", "round 3 matchups",
                    "round 4 matchups", "tournament matchups"]:
@@ -55,8 +58,8 @@ def section_has_odds(content, section_name):
     return len(odds) > 0
 
 
-def check_page(config):
-    content = fetch_page(config)
+def check_odds(browser, config):
+    content = fetch_page(browser, config["url"])
     found = []
 
     for term in config["search_terms"]:
@@ -66,12 +69,42 @@ def check_page(config):
     return found
 
 
+def get_dropbox_pdfs(browser, config):
+    """Get PGA PDFs with their file sizes from Dropbox folder."""
+    if "dropbox" not in config:
+        return {}
+
+    dropbox = config["dropbox"]
+    page = browser.new_page()
+    page.goto(dropbox["url"], wait_until="networkidle", timeout=60000)
+
+    rows = page.query_selector_all('[role=row]')
+    pdfs = {}
+    for row in rows:
+        text = row.inner_text().strip()
+        if '.pdf' not in text.lower():
+            continue
+        # Format: "name.pdf\tmodified\tsize"
+        parts = [p.strip() for p in text.split('\t') if p.strip()]
+        if len(parts) < 3:
+            continue
+        name = parts[0]
+        size = parts[-1]
+        for keyword in dropbox["keywords"]:
+            if keyword.lower() in name.lower():
+                pdfs[name] = size
+                break
+
+    page.close()
+    return pdfs
+
+
 def load_state():
     state_path = os.path.join(os.path.dirname(__file__), "state.json")
     if os.path.exists(state_path):
         with open(state_path) as f:
             return json.load(f)
-    return {"notified": {}}
+    return {"notified": {}, "known_pdfs": {}}
 
 
 def save_state(state):
@@ -80,12 +113,12 @@ def save_state(state):
         json.dump(state, f, indent=2)
 
 
-def send_notification(message):
+def send_notification(message, title="Lines Dropped"):
     topic = os.environ["NTFY_TOPIC"]
     requests.post(
         f"https://ntfy.sh/{topic}",
         data=message.encode("utf-8"),
-        headers={"Title": "Lines Dropped"},
+        headers={"Title": title},
     )
 
 
@@ -95,29 +128,44 @@ def main():
     if not is_active_window(config):
         return
 
-    found = check_page(config)
+    p, browser = launch_browser()
 
-    if not found:
-        return
+    try:
+        state = load_state()
+        today = datetime.now(ZoneInfo(config["timezone"])).strftime("%Y-%m-%d")
 
-    state = load_state()
+        # Check odds
+        found_odds = check_odds(browser, config)
+        for term in found_odds:
+            state_key = f"{today}|{term}"
+            if state_key in state["notified"]:
+                continue
+            send_notification(f"Lines dropped: {term.upper()} - {config['url']}")
+            state["notified"][state_key] = datetime.now().isoformat()
 
-    today = datetime.now(ZoneInfo(config["timezone"])).strftime("%Y-%m-%d")
+        # Check Dropbox for new or updated PGA PDFs
+        current_pdfs = get_dropbox_pdfs(browser, config)
+        known_pdfs = state.get("known_pdfs", {})
 
-    for term in found:
-        state_key = f"{today}|{term}"
+        for name, size in current_pdfs.items():
+            if name not in known_pdfs:
+                send_notification(f"New PDF: {name} ({size})", title="New PDF Uploaded")
+            elif known_pdfs[name] != size:
+                send_notification(
+                    f"PDF updated: {name} ({known_pdfs[name]} → {size})",
+                    title="PDF Updated",
+                )
 
-        if state_key in state["notified"]:
-            continue
+        state["known_pdfs"] = current_pdfs
 
-        send_notification(f"Lines dropped: {term.upper()} - {config['url']}")
-        state["notified"][state_key] = datetime.now().isoformat()
+        if len(state["notified"]) > 50:
+            entries = sorted(state["notified"].items(), key=lambda x: x[1], reverse=True)
+            state["notified"] = dict(entries[:50])
 
-    if len(state["notified"]) > 50:
-        entries = sorted(state["notified"].items(), key=lambda x: x[1], reverse=True)
-        state["notified"] = dict(entries[:50])
-
-    save_state(state)
+        save_state(state)
+    finally:
+        browser.close()
+        p.stop()
 
 
 if __name__ == "__main__":
