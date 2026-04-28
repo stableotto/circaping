@@ -134,14 +134,15 @@ def main():
         state = load_state()
         today = datetime.now(ZoneInfo(config["timezone"])).strftime("%Y-%m-%d")
 
-        # Check odds
-        found_odds = check_odds(browser, config)
-        for term in found_odds:
-            state_key = f"{today}|{term}"
-            if state_key in state["notified"]:
-                continue
-            send_notification(f"Lines dropped: {term.upper()} - {config['url']}")
-            state["notified"][state_key] = datetime.now().isoformat()
+        # Check odds (paused — only notifying off dropbox rules)
+        if config.get("odds_enabled", True):
+            found_odds = check_odds(browser, config)
+            for term in found_odds:
+                state_key = f"{today}|{term}"
+                if state_key in state["notified"]:
+                    continue
+                send_notification(f"Lines dropped: {term.upper()} - {config['url']}")
+                state["notified"][state_key] = datetime.now().isoformat()
 
         # Check Dropbox for new or updated PGA PDFs
         current_pdfs = get_dropbox_pdfs(browser, config)
