@@ -78,7 +78,22 @@ def get_dropbox_pdfs(browser, config):
     page = browser.new_page()
     page.goto(dropbox["url"], wait_until="networkidle", timeout=60000)
 
+    # Wait for file list to render — Dropbox is heavily JS-driven
+    try:
+        page.wait_for_selector('[role=row]', timeout=15000)
+    except Exception:
+        # Try a second load attempt
+        print("[dropbox] no rows on first load, retrying...")
+        page.reload(wait_until="networkidle", timeout=60000)
+        try:
+            page.wait_for_selector('[role=row]', timeout=15000)
+        except Exception:
+            print("[dropbox] no rows after retry")
+            page.close()
+            return {}
+
     rows = page.query_selector_all('[role=row]')
+    print(f"[dropbox] found {len(rows)} rows on page")
     pdfs = {}
     for row in rows:
         text = row.inner_text().strip()
@@ -122,11 +137,37 @@ def send_notification(message, title="Lines Dropped"):
     )
 
 
+def check_dropbox(browser, config, state):
+    """Check Dropbox for new or updated PGA PDFs. Runs regardless of schedule."""
+    try:
+        current_pdfs = get_dropbox_pdfs(browser, config)
+    except Exception as e:
+        print(f"[dropbox] scrape failed: {e}")
+        return
+
+    if not current_pdfs:
+        print("[dropbox] no PDFs found — possible scrape failure, keeping existing state")
+        return
+
+    print(f"[dropbox] found {len(current_pdfs)} PDFs: {list(current_pdfs.keys())}")
+    known_pdfs = state.get("known_pdfs", {})
+
+    for name, size in current_pdfs.items():
+        if name not in known_pdfs:
+            send_notification(f"New PDF: {name} ({size})", title="New PDF Uploaded")
+            print(f"[dropbox] notified: new PDF {name}")
+        elif known_pdfs[name] != size:
+            send_notification(
+                f"PDF updated: {name} ({known_pdfs[name]} → {size})",
+                title="PDF Updated",
+            )
+            print(f"[dropbox] notified: updated PDF {name}")
+
+    state["known_pdfs"] = current_pdfs
+
+
 def main():
     config = load_config()
-
-    if not is_active_window(config):
-        return
 
     p, browser = launch_browser()
 
@@ -134,8 +175,11 @@ def main():
         state = load_state()
         today = datetime.now(ZoneInfo(config["timezone"])).strftime("%Y-%m-%d")
 
-        # Check odds (paused — only notifying off dropbox rules)
-        if config.get("odds_enabled", True):
+        # Dropbox PDF check — always runs (no schedule gate)
+        check_dropbox(browser, config, state)
+
+        # Odds check — only during active window
+        if is_active_window(config) and config.get("odds_enabled", True):
             found_odds = check_odds(browser, config)
             for term in found_odds:
                 state_key = f"{today}|{term}"
@@ -143,21 +187,6 @@ def main():
                     continue
                 send_notification(f"Lines dropped: {term.upper()} - {config['url']}")
                 state["notified"][state_key] = datetime.now().isoformat()
-
-        # Check Dropbox for new or updated PGA PDFs
-        current_pdfs = get_dropbox_pdfs(browser, config)
-        known_pdfs = state.get("known_pdfs", {})
-
-        for name, size in current_pdfs.items():
-            if name not in known_pdfs:
-                send_notification(f"New PDF: {name} ({size})", title="New PDF Uploaded")
-            elif known_pdfs[name] != size:
-                send_notification(
-                    f"PDF updated: {name} ({known_pdfs[name]} → {size})",
-                    title="PDF Updated",
-                )
-
-        state["known_pdfs"] = current_pdfs
 
         if len(state["notified"]) > 50:
             entries = sorted(state["notified"].items(), key=lambda x: x[1], reverse=True)
