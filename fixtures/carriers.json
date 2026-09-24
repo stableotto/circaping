@@ -1,0 +1,16 @@
+{
+  "_note": "Fictional carriers and fictional ratings for synthetic data only. Any resemblance to real companies or NAIC codes is unintended.",
+  "carriers": [
+    {"name": "Bluebonnet Mutual Insurance Company", "naic": "99101", "template": "A", "date_style": "us", "rating_agency": "AM Best", "rating": "A"},
+    {"name": "Harborline Casualty Company", "naic": "99102", "template": "B", "date_style": "long", "rating_agency": "AM Best", "rating": "A-"},
+    {"name": "Granite Ridge Property & Casualty Insurance Co.", "naic": "99103", "template": "C", "date_style": "iso", "rating_agency": "AM Best", "rating": "A+"},
+    {"name": "Tidewater Home Assurance Company", "naic": "99104", "template": "A", "date_style": "long", "rating_agency": "Demotech", "rating": "A"},
+    {"name": "Prairie Lantern Insurance Company", "naic": "99105", "template": "B", "date_style": "us", "rating_agency": "AM Best", "rating": "A"},
+    {"name": "Sierra Juniper Indemnity Co.", "naic": "99106", "template": "C", "date_style": "us", "rating_agency": "Demotech", "rating": "A'"}
+  ],
+  "servicers": [
+    "Lakeshore Loan Servicing, LLC",
+    "Meridian Oak Mortgage Services, Inc.",
+    "Copperfield Home Loan Servicing Corp."
+  ]
+}

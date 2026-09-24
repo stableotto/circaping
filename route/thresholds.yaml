@@ -1,0 +1,7 @@
+# Routing thresholds (SPEC section 7). Conservative v0 values; loosen only with
+# eval evidence. Tune on the dev split, freeze, then report on test.
+auto_clear:
+  min_fact_confidence: 0.97
+  min_escalation_safe_score: 0.98
+fail:
+  human_review_below_fact_confidence: 0.97

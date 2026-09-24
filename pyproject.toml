@@ -1,0 +1,23 @@
+[project]
+name = "circaping-tracking"
+version = "0.0.1"
+description = "Servicer insurance tracking engine (v0 vertical slice)"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7",
+    "pyyaml>=6",
+    "reportlab>=4",
+    "pypdf>=4",
+    "fastapi>=0.110",
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "hypothesis>=6"]
+
+[tool.setuptools]
+packages = ["contracts", "ingest", "extract", "state", "rules", "route", "review", "audit", "golden", "eval"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

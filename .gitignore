@@ -1,3 +1,9 @@
 state.json
 __pycache__/
 .env
+.venv/
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+golden/out/
+eval/reports/

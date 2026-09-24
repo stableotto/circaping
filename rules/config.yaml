@@ -1,0 +1,23 @@
+# Rule thresholds. Values live here, not in code (SPEC section 6).
+# Every threshold is UNVERIFIED until a human confirms it against the primary
+# source and records section + version date in the rule module's SOURCE.
+
+confidence_floor: 0.90            # below this a required fact counts as missing -> UNKNOWN
+
+R-04:
+  max_total_deductible_pct: "5"   # Selling Guide B7-3-02; confirm still current post LL-2026-03
+  verified: false
+
+R-06:
+  # Minimum acceptable insurer ratings by agency. PLACEHOLDERS: load exact thresholds from B7-3-01.
+  min_ratings:
+    AM Best: "B"
+    Demotech: "A"
+  allow_state_residual_market_plans: true
+  verified: false
+
+R-08:
+  ho6_max_deductible_pct: "5"
+  ho6_max_deductible_floor_cents: 250000
+  master_max_per_unit_deductible_cents: 5000000
+  verified: false
